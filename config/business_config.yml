@@ -1,0 +1,69 @@
+# Aquaforce Trading Ltd - business configuration
+# Everything the generator needs. Change values here to change the dataset
+# shape (more products, more sites, different years) - the ETL, the views
+# and the Tableau workbook all keep working because they read the star
+# schema, never this file.
+
+company:
+  name: Aquaforce Trading Ltd
+  currency: GBP
+  currency_symbol: "£"
+  fiscal_year_start_month: 1
+
+period:
+  start_date: "2024-01-01"
+  end_date: "2025-12-31"
+  # the dashboard defaults to the latest full year; the prior year powers "vs PY"
+
+seed: 20260920
+
+volume:
+  orders_per_working_day: 26      # ~6,500 order lines per year per this setting
+  yoy_growth: 0.082               # order growth applied to year 2
+
+service_targets:
+  otif_target: 0.95
+  fill_rate_target: 0.98
+  # realised performance is simulated below target with noise
+  base_on_time_rate: 0.925
+  base_in_full_rate: 0.963
+
+sites:
+  - {site_code: WH-BRK, warehouse: Barking DC,      city: London,     region: London & South East, country: United Kingdom, lat: 51.5362, lon: 0.0810}
+  - {site_code: WH-BHM, warehouse: Birmingham DC,   city: Birmingham, region: Midlands,            country: United Kingdom, lat: 52.4862, lon: -1.8904}
+  - {site_code: WH-MAN, warehouse: Manchester DC,   city: Manchester, region: North West,          country: United Kingdom, lat: 53.4808, lon: -2.2426}
+  - {site_code: WH-LDS, warehouse: Leeds DC,        city: Leeds,      region: Yorkshire,           country: United Kingdom, lat: 53.8008, lon: -1.5491}
+  - {site_code: WH-BRS, warehouse: Bristol DC,      city: Bristol,    region: South West,          country: United Kingdom, lat: 51.4545, lon: -2.5879}
+
+suppliers:
+  - {supplier_code: SUP-A, vendor_name: Halewood Pumps Ltd,     tier: Strategic, country: United Kingdom, promised_lead_time_days: 5,  reliability: 0.94}
+  - {supplier_code: SUP-B, vendor_name: Meridian Filtration BV, tier: Strategic, country: Netherlands,    promised_lead_time_days: 7,  reliability: 0.91}
+  - {supplier_code: SUP-C, vendor_name: Castille Valves SA,     tier: Core,      country: Spain,          promised_lead_time_days: 8,  reliability: 0.88}
+  - {supplier_code: SUP-D, vendor_name: Nordflow Systems AB,    tier: Core,      country: Sweden,         promised_lead_time_days: 10, reliability: 0.86}
+  - {supplier_code: SUP-E, vendor_name: Hanzhou Flowtech Co,    tier: Tail,      country: China,          promised_lead_time_days: 13, reliability: 0.79}
+  - {supplier_code: SUP-F, vendor_name: Severn Fabrications,    tier: Core,      country: United Kingdom, promised_lead_time_days: 6,  reliability: 0.90}
+
+# season: 'summer' peaks Jun-Aug (irrigation), 'winter' peaks Nov-Feb (heating/frost),
+# 'flat' has no strong seasonality
+items:
+  - {item_code: AQ-1001, product_name: Submersible Pump 1.5kW,   category: Pumps,      subcategory: Submersible, unit_cost: 186.00, unit_price: 329.00, supplier_code: SUP-A, season: summer, abc_class: A}
+  - {item_code: AQ-1002, product_name: Booster Pump Set 3-Bar,   category: Pumps,      subcategory: Booster,     unit_cost: 242.00, unit_price: 425.00, supplier_code: SUP-A, season: flat,   abc_class: A}
+  - {item_code: AQ-1003, product_name: Circulation Pump 130mm,   category: Pumps,      subcategory: Circulation, unit_cost:  74.50, unit_price: 139.00, supplier_code: SUP-F, season: winter, abc_class: B}
+  - {item_code: AQ-2001, product_name: Sediment Filter 20in,     category: Filtration, subcategory: Cartridge,   unit_cost:  18.40, unit_price:  39.50, supplier_code: SUP-B, season: flat,   abc_class: A}
+  - {item_code: AQ-2002, product_name: UV Steriliser 55W,        category: Filtration, subcategory: UV,          unit_cost: 128.00, unit_price: 249.00, supplier_code: SUP-B, season: summer, abc_class: B}
+  - {item_code: AQ-2003, product_name: Carbon Block Filter 10in, category: Filtration, subcategory: Cartridge,   unit_cost:  11.20, unit_price:  26.00, supplier_code: SUP-E, season: flat,   abc_class: A}
+  - {item_code: AQ-3001, product_name: Water Tank 1000L,         category: Storage,    subcategory: Tanks,       unit_cost: 214.00, unit_price: 389.00, supplier_code: SUP-F, season: summer, abc_class: B}
+  - {item_code: AQ-3002, product_name: Pressure Vessel 24L,      category: Storage,    subcategory: Vessels,     unit_cost:  58.00, unit_price: 112.00, supplier_code: SUP-D, season: winter, abc_class: B}
+  - {item_code: AQ-4001, product_name: Brass Gate Valve 2in,     category: Fittings,   subcategory: Valves,      unit_cost:  16.80, unit_price:  34.00, supplier_code: SUP-C, season: flat,   abc_class: C}
+  - {item_code: AQ-4002, product_name: Pipe Fittings Kit 32mm,   category: Fittings,   subcategory: Couplings,   unit_cost:   9.40, unit_price:  21.50, supplier_code: SUP-C, season: flat,   abc_class: C}
+  - {item_code: AQ-5001, product_name: Flow Meter Digital DN50,  category: Controls,   subcategory: Metering,    unit_cost:  96.00, unit_price: 189.00, supplier_code: SUP-D, season: flat,   abc_class: B}
+  - {item_code: AQ-5002, product_name: Irrigation Controller 8Z, category: Controls,   subcategory: Controllers, unit_cost:  67.00, unit_price: 134.00, supplier_code: SUP-E, season: summer, abc_class: C}
+
+inventory:
+  service_level_z: 1.65        # 95% service level for safety stock
+  review_period_days: 7
+  target_cover_days: 35        # reorder-up-to level, in days of cover
+  # a few items are deliberately run tight so the stockout-risk panel has content
+  stressed_items: [AQ-2003, AQ-4002, AQ-1003]
+  stressed_safety_factor: 0.35
+  stressed_cover_days: 11

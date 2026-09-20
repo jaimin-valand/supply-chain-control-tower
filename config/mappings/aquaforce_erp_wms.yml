@@ -1,0 +1,91 @@
+# Mapping: Aquaforce ERP + WMS extracts  ->  canonical schema
+#
+# To run the dashboard on a different dataset, copy this file, point the paths
+# at the new CSVs and change the right-hand side of each mapping. Anything the
+# new source does not have, delete the line - the ETL will derive it or apply
+# the documented default from schema_contract.yml.
+
+source_name: aquaforce_erp_wms
+description: Nightly ERP purchase-order extract, WMS despatch log and stock snapshot
+
+defaults:
+  csv_options: {encoding: utf-8}
+  drop_exact_duplicates: true
+
+tables:
+
+  orders:
+    path: data/raw/erp_purchase_orders.csv
+    columns:
+      order_id: PO_NUMBER
+      order_date: PO_DATE
+      product_id: ITEM_CODE
+      location_id: SITE_CODE
+      vendor_id: SUPPLIER_CODE
+      qty_ordered: QTY_ORD
+      unit_price: UNIT_PRICE_GBP
+      requested_delivery_date: REQ_DEL_DATE
+    date_formats:
+      order_date: "%d/%m/%Y"
+      requested_delivery_date: "%d/%m/%Y"
+
+  shipments:
+    path: data/raw/wms_shipments.csv
+    columns:
+      shipment_id: SHIPMENT_REF
+      order_id: PO_NUMBER
+      product_id: ITEM_CODE
+      location_id: SITE_CODE
+      vendor_id: SUPPLIER_CODE
+      ship_date: DESPATCH_DT
+      delivery_date: DELIVERED_DT
+      qty_shipped: QTY_SHIP
+      freight_cost: FREIGHT_COST
+      carrier: CARRIER
+    date_formats:
+      ship_date: "%Y-%m-%d"
+      delivery_date: "%Y-%m-%d"
+
+  inventory:
+    path: data/raw/wms_inventory_snapshot.csv
+    columns:
+      snapshot_date: SNAP_DT
+      product_id: ITEM_CODE
+      location_id: SITE_CODE
+      on_hand_qty: ON_HAND
+      in_transit_qty: IN_TRANSIT
+      safety_stock: SAFETY_STOCK
+      unit_cost: UNIT_COST
+    date_formats:
+      snapshot_date: "%Y-%m-%d"
+
+  products:
+    path: data/raw/master_items.csv
+    columns:
+      product_id: ITEM_CODE
+      product_name: ITEM_DESC
+      category: CATEGORY
+      subcategory: SUB_CATEGORY
+      unit_cost: STD_COST
+      unit_price: LIST_PRICE
+      abc_class: ABC_CLASS
+
+  locations:
+    path: data/raw/master_sites.csv
+    columns:
+      location_id: SITE_CODE
+      warehouse: SITE_NAME
+      city: CITY
+      region: REGION
+      country: COUNTRY
+      latitude: LATITUDE
+      longitude: LONGITUDE
+
+  vendors:
+    path: data/raw/master_suppliers.csv
+    columns:
+      vendor_id: SUPPLIER_CODE
+      vendor_name: SUPPLIER_NAME
+      vendor_tier: SUPPLIER_TIER
+      country: COUNTRY
+      promised_lead_time_days: PROMISED_LT_DAYS

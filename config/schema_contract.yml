@@ -1,0 +1,98 @@
+# CANONICAL SCHEMA CONTRACT
+#
+# This is the promise the data layer makes to the dashboard. Tableau only ever
+# sees these names and types. Swap the underlying dataset, write a new mapping
+# file, and every sheet, calculation and filter keeps working - nothing in the
+# workbook is rebuilt.
+#
+# required: ETL fails loudly if the mapping cannot supply or derive it.
+# optional: ETL fills a documented default and raises a data-quality warning.
+
+orders:
+  grain: one row per purchase order line
+  fields:
+    order_id:                {type: string,  required: true}
+    order_date:              {type: date,    required: true}
+    product_id:              {type: string,  required: true}
+    location_id:             {type: string,  required: true}
+    vendor_id:               {type: string,  required: true}
+    qty_ordered:             {type: int,     required: true,  min: 0}
+    unit_price:              {type: float,   required: false, derive: from_product_master}
+    order_value:             {type: float,   required: false, derive: qty_ordered * unit_price}
+    requested_delivery_date: {type: date,    required: false, derive: order_date + vendor promised lead time}
+
+shipments:
+  grain: one row per despatch line
+  fields:
+    shipment_id:   {type: string, required: true}
+    order_id:      {type: string, required: true}
+    product_id:    {type: string, required: true}
+    location_id:   {type: string, required: true}
+    vendor_id:     {type: string, required: false, derive: from_order}
+    ship_date:     {type: date,   required: true}
+    delivery_date: {type: date,   required: false, note: blank means still in transit - excluded from OTIF}
+    qty_shipped:   {type: int,    required: true, min: 0}
+    freight_cost:  {type: float,  required: false, default: 0}
+    carrier:       {type: string, required: false, default: "Unknown"}
+  derived:
+    lead_time_days: delivery_date - order_date
+    on_time_flag:   delivery_date <= requested_delivery_date
+    in_full_flag:   qty_shipped >= qty_ordered
+    otif_flag:      on_time_flag AND in_full_flag
+
+inventory:
+  grain: one row per product / location / snapshot date
+  fields:
+    snapshot_date: {type: date,  required: true}
+    product_id:    {type: string, required: true}
+    location_id:   {type: string, required: true}
+    on_hand_qty:   {type: int,   required: true, min: 0}
+    in_transit_qty: {type: int,   required: false, default: 0}
+    safety_stock:  {type: int,   required: false, derive: z * demand_sd * sqrt(lead_time)}
+    unit_cost:     {type: float, required: false, derive: from_product_master}
+  derived:
+    inventory_value: on_hand_qty * unit_cost
+    below_safety:    on_hand_qty < safety_stock
+
+products:
+  grain: one row per product
+  fields:
+    product_id:   {type: string, required: true}
+    product_name: {type: string, required: false, default: product_id}
+    category:     {type: string, required: false, default: "Unclassified"}
+    subcategory:  {type: string, required: false, default: "Unclassified"}
+    unit_cost:    {type: float,  required: false, default: 0}
+    unit_price:   {type: float,  required: false, default: 0}
+    abc_class:    {type: string, required: false, derive: pareto on 12-month order value}
+
+locations:
+  grain: one row per warehouse / site
+  fields:
+    location_id:   {type: string, required: true}
+    warehouse:     {type: string, required: false, default: location_id}
+    city:          {type: string, required: false, default: "Unknown"}
+    region:        {type: string, required: false, default: "Unknown"}
+    country:       {type: string, required: false, default: "Unknown"}
+    latitude:      {type: float,  required: false}
+    longitude:     {type: float,  required: false}
+
+vendors:
+  grain: one row per supplier
+  fields:
+    vendor_id:               {type: string, required: true}
+    vendor_name:             {type: string, required: false, default: vendor_id}
+    vendor_tier:             {type: string, required: false, default: "Unclassified"}
+    country:                 {type: string, required: false, default: "Unknown"}
+    promised_lead_time_days: {type: int,    required: false, derive: median actual lead time}
+
+# Business rules the KPI layer applies. Change them here, not in Tableau.
+rules:
+  stockout_risk:
+    high_days: 3
+    medium_days: 10
+  inventory_status:
+    overstock_cover_days: 60
+    at_risk_cover_days: 14
+  turnover_window_days: 365
+  demand_window_days: 28      # trailing window for average daily demand
+  open_shipment_policy: exclude   # exclude | count_as_late
