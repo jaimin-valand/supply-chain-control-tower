@@ -8,7 +8,7 @@ reference while you build. Also useful as a shareable link when someone asks to
 "see it" and you do not want to walk them through Tableau Public.
 
 Run:  python src/06_build_preview_dashboard.py
-Out:  /mnt/user-data/outputs/aquaforce_dashboard_preview.html
+Out:  docs/aquaforce_dashboard_preview.html (open it in any browser)
 """
 from __future__ import annotations
 
@@ -16,8 +16,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-_default = pathlib.Path("/mnt/user-data/outputs")
-OUT = (_default if _default.exists() else ROOT / "docs") / "aquaforce_dashboard_preview.html"
+OUT = ROOT / "docs" / "aquaforce_dashboard_preview.html"
 
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">

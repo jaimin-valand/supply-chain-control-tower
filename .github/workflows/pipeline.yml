@@ -1,0 +1,37 @@
+name: Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        pandas: ["pandas<3", "pandas>=3"]
+    name: run-pipeline (${{ matrix.pandas }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt "${{ matrix.pandas }}"
+
+      - name: Run pipeline end to end (validation checks and warnings fail the build)
+        env:
+          PYTHONWARNINGS: error::DeprecationWarning,error::FutureWarning
+        run: bash run_all.sh
+
+      - name: Check outputs exist
+        run: |
+          test -f docs/aquaforce_dashboard_preview.html
+          ls tableau/extracts/*.csv

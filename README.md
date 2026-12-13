@@ -13,14 +13,20 @@ distribution centres, twelve product lines and six suppliers, over two years.
 ## Run it
 
 ```bash
-pip install pandas numpy pyyaml
+pip install -r requirements.txt
 
 python src/01_generate_source_data.py          # raw ERP/WMS extracts
 python src/02_build_warehouse.py               # ETL -> SQLite star schema
 python src/03_build_marts_and_validate.py      # KPI views + reconciliation
 python src/04_dataset_swap_test.py             # proof the model survives a new source
 python src/05_export_for_tableau.py            # CSV extracts for the workbook
+python src/06_build_preview_dashboard.py       # HTML preview of the dashboard
 ```
+
+Or run everything in one go with `./run_all.sh` (macOS/Linux) or `run_all.bat` (Windows).
+
+Step 6 writes `docs/aquaforce_dashboard_preview.html`, a self-contained preview you can open in
+any browser to see the dashboard and check numbers before building it in Tableau.
 
 Then open `tableau/BUILD_GUIDE.md` and build the workbook on
 `tableau/extracts/`.

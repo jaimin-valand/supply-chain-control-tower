@@ -21,6 +21,7 @@ Run:  python src/02_build_warehouse.py --mapping config/mappings/aquaforce_erp_w
 from __future__ import annotations
 
 import argparse
+import contextlib
 import pathlib
 import sqlite3
 import sys
@@ -180,7 +181,7 @@ def build_dim_date(start: pd.Timestamp, end: pd.Timestamp, fy_start_month: int =
     d["year_month"] = d["date"].dt.strftime("%Y-%m")
     d["week_no"] = d["date"].dt.isocalendar().week.astype(int)
     d["day_of_week"] = d["date"].dt.strftime("%a")
-    d["is_weekend"] = d["date"].dt.weekday.isin([5, 6]).astype(int)
+    d["is_weekend"] = d["date"].dt.day_of_week.isin([5, 6]).astype(int)
     shifted = d["date"] - pd.DateOffset(months=fy_start_month - 1)
     d["fiscal_year"] = shifted.dt.year
     d["fiscal_quarter"] = "FQ" + shifted.dt.quarter.astype(str)
@@ -220,8 +221,17 @@ def main() -> None:
     orders = ensure_optional(orders, "orders", contract)
     ships = ensure_optional(ships, "shipments", contract)
     inv = ensure_optional(inv, "inventory", contract)
-    for _t, _df in (("orders", orders), ("shipments", ships), ("inventory", inv)):
-        _df.replace({pd.NA: np.nan}, inplace=True)
+    # pd.NA -> np.nan, then let pandas settle the column dtypes explicitly.
+    # pandas 2 needs the opt-in flag to avoid a FutureWarning; pandas 3 does this by default.
+    downcast_opt = (
+        pd.option_context("future.no_silent_downcasting", True)
+        if int(pd.__version__.split(".")[0]) < 3
+        else contextlib.nullcontext()
+    )
+    with downcast_opt:
+        orders, ships, inv = (
+            df.replace({pd.NA: np.nan}).infer_objects() for df in (orders, ships, inv)
+        )
 
     products = cast_types(raw["products"], "products", contract) if raw.get("products") is not None else None
     locations = cast_types(raw["locations"], "locations", contract) if raw.get("locations") is not None else None
