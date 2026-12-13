@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import pathlib
+from datetime import timedelta
 import numpy as np
 import pandas as pd
 import yaml
@@ -97,7 +98,7 @@ def build_orders(cfg: dict, rng: np.random.Generator) -> pd.DataFrame:
                     "SUPPLIER_CODE": item["supplier_code"],
                     "QTY_ORD": qty,
                     "UNIT_PRICE_GBP": round(float(item["unit_price"]) * float(rng.normal(1.0, 0.02)), 2),
-                    "REQ_DEL_DATE": (day + pd.Timedelta(days=req_days)).strftime("%d/%m/%Y"),
+                    "REQ_DEL_DATE": (day + timedelta(days=req_days)).strftime("%d/%m/%Y"),
                     "ORDER_STATUS": "OPEN",
                 }
             )
@@ -154,7 +155,7 @@ def build_shipments(cfg: dict, orders: pd.DataFrame, rng: np.random.Generator) -
     if late.mean() > target_late:
         fix = rng.random(n) < (late.mean() - target_late) / max(late.mean(), 1e-9)
         pull = late & fix
-        delivered = pd.to_datetime(np.where(pull, req_date - pd.Timedelta(days=1), delivered))
+        delivered = pd.to_datetime(np.where(pull, req_date - np.timedelta64(1, "D"), delivered))
 
     freight = np.round(qty_ship * rng.uniform(0.35, 1.15, n) + rng.uniform(8, 45, n), 2)
 
