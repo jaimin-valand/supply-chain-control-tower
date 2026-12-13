@@ -8,6 +8,7 @@ tableau/extracts/
 tableau/reference/
 tableau/DATA_DICTIONARY.md
 docs/kpi_snapshot.json
+docs/aquaforce_dashboard_preview.html
 config/mappings/alt_source_demo.yml
 
 __pycache__/
